@@ -1,0 +1,17 @@
+node_modules/
+datasets/
+training/base50/
+training/base150/
+training/runs/
+training/frames/
+training/*.pth
+training/*.pt
+training/__pycache__/
+__pycache__/
+*.pyc
+.next/
+.env
+.env.local
+.next-build/
+*.log
+*.tsbuildinfo

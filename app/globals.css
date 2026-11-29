@@ -1,0 +1,87 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 24% 98%;
+    --foreground: 222 47% 9%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 9%;
+    --muted: 210 20% 92%;
+    --muted-foreground: 215 16% 40%;
+    --primary: 197 85% 32%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 214 18% 90%;
+    --secondary-foreground: 222 47% 11%;
+    --accent: 199 72% 88%;
+    --accent-foreground: 201 92% 22%;
+    --destructive: 0 80% 56%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 20% 84%;
+    --input: 214 20% 84%;
+    --ring: 197 85% 42%;
+  }
+
+  .dark {
+    --background: 220 30% 6%;
+    --foreground: 210 30% 96%;
+    --card: 220 24% 9%;
+    --card-foreground: 210 30% 96%;
+    --muted: 220 18% 14%;
+    --muted-foreground: 216 12% 68%;
+    --primary: 193 96% 44%;
+    --primary-foreground: 220 30% 6%;
+    --secondary: 218 18% 16%;
+    --secondary-foreground: 210 30% 96%;
+    --accent: 199 54% 18%;
+    --accent-foreground: 191 90% 78%;
+    --destructive: 0 80% 54%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 218 18% 18%;
+    --input: 218 18% 20%;
+    --ring: 193 96% 50%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+@layer utilities {
+  .command-grid {
+    background-image:
+      linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+
+  .camera-noise {
+    background:
+      radial-gradient(circle at 24% 28%, rgba(148, 163, 184, 0.18), transparent 24%),
+      radial-gradient(circle at 74% 55%, rgba(20, 184, 166, 0.14), transparent 24%),
+      linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(2, 6, 23, 0.94));
+  }
+
+  .camera-noise::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      rgba(34, 211, 238, 0.08),
+      transparent
+    );
+    animation: scan 2.6s linear infinite;
+  }
+}

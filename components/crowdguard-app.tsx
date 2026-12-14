@@ -72,6 +72,12 @@ import {
   TableRow
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { RizalParkMapSurface } from "@/components/rizal-park-map";
+import {
+  RIZAL_PARK_NODES,
+  type MotionTier as PipelineMotionTier,
+  type RiskTier as PipelineRiskTier
+} from "@/lib/gis/rizal-park";
 import {
   alerts,
   cameras,
@@ -186,6 +192,13 @@ const zoneLayouts: Record<
     { name: "Westbound Shoulder", risk: "Safe", x: 71, y: 67, w: 20, h: 17 }
   ]
 };
+
+/** Maps the dashboard's display risk tiers to the pipeline's own tier names (see spatial_risk.py). */
+function toPipelineRiskTier(tier: RiskTier): PipelineRiskTier {
+  if (tier === "Safe") return "Low";
+  if (tier === "High Risk") return "High";
+  return tier;
+}
 
 function formatDensity(value: number) {
   return `${value.toFixed(2)} persons/m2`;
@@ -1301,8 +1314,26 @@ function MapSurface({
   activeRouteId?: string;
   compact?: boolean;
 }) {
-  const venueCameras = cameras.filter((camera) => camera.venueId === selectedVenue);
   const currentVenue = getVenue(selectedVenue);
+
+  // Rizal Park is the only venue with a real GIS node graph so far (see
+  // pipeline/venues_gis/rizal_park.json); Dawis and Don Mariano Marcos
+  // Avenue still use the illustrative schematic below until the team
+  // provides their real access points.
+  if (selectedVenue === "rizal" && showRoutes) {
+    return (
+      <RizalParkMapSurface
+        compact={compact}
+        fromNodeId="plaza_center"
+        blockedNodeIds={[]}
+        riskTier={toPipelineRiskTier(currentVenue.risk)}
+        motionTier="Normal Flow"
+        zoneName="Rizal Park interior"
+      />
+    );
+  }
+
+  const venueCameras = cameras.filter((camera) => camera.venueId === selectedVenue);
   const criticalReroute =
     currentVenue.risk === "Critical"
       ? selectedVenue === "donmar"
@@ -1944,24 +1975,39 @@ function EvacuationRoutesScreen({
 
   const activeRoute = routePlans.find((routePlan) => routePlan.id === activeRouteId);
 
+  const venueSelector = (
+    <SelectBox
+      value={selectedVenue}
+      onChange={(value) => setSelectedVenue(value as VenueId)}
+      className="w-full sm:w-80"
+    >
+      {venues.map((venue) => (
+        <option key={venue.id} value={venue.id}>
+          {venue.name}
+        </option>
+      ))}
+    </SelectBox>
+  );
+
+  if (selectedVenue === "rizal") {
+    return (
+      <section>
+        <SectionTitle
+          title="Evacuation Routes"
+          description="Live routing over Rizal Park's real access points -- the same Dijkstra routing and action-rule table as pipeline/evacuation.py, run in the browser."
+          action={venueSelector}
+        />
+        <RizalEvacuationPanel />
+      </section>
+    );
+  }
+
   return (
     <section>
       <SectionTitle
         title="Evacuation Routes"
-        description="Management view for predefined exit plans, route capacity, and activation previews for field coordination."
-        action={
-          <SelectBox
-            value={selectedVenue}
-            onChange={(value) => setSelectedVenue(value as VenueId)}
-            className="w-full sm:w-80"
-          >
-            {venues.map((venue) => (
-              <option key={venue.id} value={venue.id}>
-                {venue.name}
-              </option>
-            ))}
-          </SelectBox>
-        }
+        description="Management view for predefined exit plans, route capacity, and activation previews for field coordination. This venue doesn't have a real GIS map yet -- see Known limitations in the training-summary doc."
+        action={venueSelector}
       />
 
       <div className="grid gap-4 xl:grid-cols-[25rem_1fr]">
@@ -2034,6 +2080,108 @@ function EvacuationRoutesScreen({
         </div>
       </div>
     </section>
+  );
+}
+
+const RIZAL_RISK_TIERS: PipelineRiskTier[] = ["Low", "Moderate", "High", "Critical"];
+const RIZAL_MOTION_TIERS: PipelineMotionTier[] = [
+  "Calibrating",
+  "Normal Flow",
+  "Elevated Motion",
+  "Abnormal Motion"
+];
+
+function RizalEvacuationPanel() {
+  const [fromNodeId, setFromNodeId] = React.useState(RIZAL_PARK_NODES[0].id);
+  const [riskTier, setRiskTier] = React.useState<PipelineRiskTier>("Critical");
+  const [motionTier, setMotionTier] = React.useState<PipelineMotionTier>("Abnormal Motion");
+  const [blockedNodeIds, setBlockedNodeIds] = React.useState<string[]>([]);
+
+  const fromNode = RIZAL_PARK_NODES.find((node) => node.id === fromNodeId)!;
+  const otherExits = RIZAL_PARK_NODES.filter((node) => node.isExit && node.id !== fromNodeId);
+
+  function toggleBlocked(nodeId: string) {
+    setBlockedNodeIds((current) =>
+      current.includes(nodeId) ? current.filter((id) => id !== nodeId) : [...current, nodeId]
+    );
+  }
+
+  return (
+    <div className="grid gap-4 xl:grid-cols-[22rem_1fr]">
+      <Card>
+        <CardHeader>
+          <CardTitle>Simulate a scenario</CardTitle>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Pick what a camera/zone is currently reporting; the map and guideline recompute live.
+          </p>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <SelectBox value={fromNodeId} onChange={setFromNodeId} label="Zone (GIS node)">
+            {RIZAL_PARK_NODES.map((node) => (
+              <option key={node.id} value={node.id}>
+                {node.name}
+              </option>
+            ))}
+          </SelectBox>
+          <SelectBox
+            value={riskTier}
+            onChange={(value) => setRiskTier(value as PipelineRiskTier)}
+            label="Risk tier (spatial_risk.py)"
+          >
+            {RIZAL_RISK_TIERS.map((tier) => (
+              <option key={tier} value={tier}>
+                {tier}
+              </option>
+            ))}
+          </SelectBox>
+          <SelectBox
+            value={motionTier}
+            onChange={(value) => setMotionTier(value as PipelineMotionTier)}
+            label="Motion tier (motion_anomaly.py)"
+          >
+            {RIZAL_MOTION_TIERS.map((tier) => (
+              <option key={tier} value={tier}>
+                {tier}
+              </option>
+            ))}
+          </SelectBox>
+          <div className="grid gap-1.5">
+            <span className="text-xs font-medium text-muted-foreground">
+              Also blocked (simulate a second danger spot)
+            </span>
+            <div className="grid gap-1.5">
+              {otherExits.map((node) => (
+                <label key={node.id} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={blockedNodeIds.includes(node.id)}
+                    onChange={() => toggleBlocked(node.id)}
+                    className="h-4 w-4 rounded border-input"
+                  />
+                  {node.name}
+                </label>
+              ))}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Route Activation Preview</CardTitle>
+          <p className="mt-1 text-xs text-muted-foreground">{fromNode.name} selected</p>
+        </CardHeader>
+        <CardContent>
+          <RizalParkMapSurface
+            fromNodeId={fromNodeId}
+            blockedNodeIds={blockedNodeIds}
+            riskTier={riskTier}
+            motionTier={motionTier}
+            zoneName={fromNode.name}
+          />
+        </CardContent>
+      </Card>
+    </div>
   );
 }
 

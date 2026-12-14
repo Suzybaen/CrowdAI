@@ -1,0 +1,30 @@
+{
+  "venue_id": "rizal_park",
+  "venue_name": "Digos City Rizal Park",
+  "_source_note": "Node layout based on team-provided description of real access points (Rizal Avenue frontage near City Hall, Jose Abad Santos Street, General Lim Street Extension, and the paved corner walkways). Distances between nodes are ESTIMATED (not surveyed) -- replace with measured/GPS distances before relying on this for a real evacuation decision.",
+  "nodes": [
+    {"id": "plaza_center", "name": "Central fountain / Abante Digos landmark", "is_exit": false, "x": 0, "y": 0},
+    {"id": "rizal_ave_entrance", "name": "Rizal Avenue main entrance (near City Hall)", "is_exit": true, "x": 0, "y": -60},
+    {"id": "jose_abad_santos_entrance", "name": "Jose Abad Santos Street access", "is_exit": true, "x": 60, "y": 0},
+    {"id": "gen_lim_ext_entrance", "name": "General Lim Street Extension access (near Paulino Hospital/STI)", "is_exit": true, "x": -60, "y": 0},
+    {"id": "corner_walkway_ne", "name": "NE corner walkway (step-free)", "is_exit": true, "x": 45, "y": -45},
+    {"id": "corner_walkway_nw", "name": "NW corner walkway (step-free)", "is_exit": true, "x": -45, "y": -45},
+    {"id": "corner_walkway_se", "name": "SE corner walkway (step-free)", "is_exit": true, "x": 45, "y": 45},
+    {"id": "corner_walkway_sw", "name": "SW corner walkway (step-free)", "is_exit": true, "x": -45, "y": 45}
+  ],
+  "edges": [
+    {"from": "plaza_center", "to": "rizal_ave_entrance", "distance_m": 60},
+    {"from": "plaza_center", "to": "jose_abad_santos_entrance", "distance_m": 60},
+    {"from": "plaza_center", "to": "gen_lim_ext_entrance", "distance_m": 60},
+    {"from": "plaza_center", "to": "corner_walkway_ne", "distance_m": 55},
+    {"from": "plaza_center", "to": "corner_walkway_nw", "distance_m": 55},
+    {"from": "plaza_center", "to": "corner_walkway_se", "distance_m": 55},
+    {"from": "plaza_center", "to": "corner_walkway_sw", "distance_m": 55},
+    {"from": "rizal_ave_entrance", "to": "corner_walkway_ne", "distance_m": 40},
+    {"from": "rizal_ave_entrance", "to": "corner_walkway_nw", "distance_m": 40},
+    {"from": "jose_abad_santos_entrance", "to": "corner_walkway_ne", "distance_m": 40},
+    {"from": "jose_abad_santos_entrance", "to": "corner_walkway_se", "distance_m": 40},
+    {"from": "gen_lim_ext_entrance", "to": "corner_walkway_nw", "distance_m": 40},
+    {"from": "gen_lim_ext_entrance", "to": "corner_walkway_sw", "distance_m": 40}
+  ]
+}

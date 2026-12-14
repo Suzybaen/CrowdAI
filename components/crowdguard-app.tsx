@@ -111,7 +111,6 @@ const navItems = [
 
 type ScreenId = (typeof navItems)[number]["label"];
 
-const roles: Role[] = ["CDRRMO Coordinator", "PNP Field Officer", "Venue Manager"];
 const riskOrder: Record<RiskTier, number> = {
   Safe: 0,
   Moderate: 1,
@@ -339,7 +338,6 @@ export function CrowdGuardApp() {
           selectedVenue={selectedVenue}
           setSelectedVenue={setSelectedVenue}
           role={role}
-          setRole={setRole}
           theme={theme}
           setTheme={setTheme}
           now={now}
@@ -359,8 +357,12 @@ export function CrowdGuardApp() {
   );
 }
 
+// Visual-preview credential check only: CrowdGuard AI has no live identity backend yet,
+// so this gates the demo to a single CDRRMO account rather than performing real authentication.
+const CDRRMO_DEMO_USERNAME = "operator@digos-cdrrmo.gov.ph";
+const CDRRMO_DEMO_PASSWORD = "cdrrmo-2026";
+
 function LoginScreen({
-  role,
   setRole,
   theme,
   setTheme,
@@ -372,6 +374,22 @@ function LoginScreen({
   setTheme: (theme: "dark" | "light") => void;
   onEnter: () => void;
 }) {
+  const [username, setUsername] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [error, setError] = React.useState<string | null>(null);
+
+  function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    const normalized = username.trim().toLowerCase();
+    if (normalized !== CDRRMO_DEMO_USERNAME || password !== CDRRMO_DEMO_PASSWORD) {
+      setError("Invalid CDRRMO credentials. This console is restricted to CDRRMO accounts only.");
+      return;
+    }
+    setError(null);
+    setRole("CDRRMO Coordinator");
+    onEnter();
+  }
+
   return (
     <main className="min-h-screen bg-background text-foreground">
       <div className="command-grid flex min-h-screen items-center justify-center p-4">
@@ -398,47 +416,52 @@ function LoginScreen({
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            <label className="grid gap-1.5">
-              <span className="text-xs font-medium text-muted-foreground">Username</span>
-              <Input placeholder="operator@digos-cdrrmo.gov.ph" />
-            </label>
-            <label className="grid gap-1.5">
-              <span className="text-xs font-medium text-muted-foreground">Password</span>
-              <Input type="password" placeholder="Visual preview only" />
-            </label>
-            <div className="grid gap-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-muted-foreground">Role preview</span>
+            <form className="space-y-4" onSubmit={handleSubmit}>
+              <label className="grid gap-1.5">
+                <span className="text-xs font-medium text-muted-foreground">Username</span>
+                <Input
+                  value={username}
+                  onChange={(event) => setUsername(event.target.value)}
+                  placeholder="operator@digos-cdrrmo.gov.ph"
+                  autoComplete="username"
+                />
+              </label>
+              <label className="grid gap-1.5">
+                <span className="text-xs font-medium text-muted-foreground">Password</span>
+                <Input
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  type="password"
+                  placeholder="Visual preview only"
+                  autoComplete="current-password"
+                />
+              </label>
+              <div className="flex items-center justify-between rounded-lg border border-border bg-muted/30 px-3 py-2">
+                <span className="text-xs font-medium text-muted-foreground">Access level</span>
                 <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary">
-                  {role}
+                  CDRRMO Coordinator
                 </Badge>
               </div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                {roles.map((item) => (
-                  <Button
-                    key={item}
-                    type="button"
-                    variant={role === item ? "default" : "outline"}
-                    size="sm"
-                    className="h-auto min-h-9 whitespace-normal px-2 py-2 text-xs"
-                    onClick={() => setRole(item)}
-                  >
-                    {item.replace(" Coordinator", "").replace(" Field", "")}
-                  </Button>
-                ))}
-              </div>
-            </div>
-            <Button className="w-full" onClick={onEnter}>
-              <LogIn className="h-4 w-4" />
-              Preview command center
-            </Button>
+              {error ? (
+                <div className="flex items-start gap-2 rounded-lg border border-risk-critical/50 bg-risk-critical/10 p-3 text-xs text-risk-critical">
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              ) : null}
+              <Button type="submit" className="w-full">
+                <LogIn className="h-4 w-4" />
+                Sign in to command center
+              </Button>
+            </form>
             <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs leading-5 text-muted-foreground">
               <div className="flex items-center gap-2 font-medium text-foreground">
                 <LockKeyhole className="h-4 w-4 text-primary" />
-                Visual login screen only
+                CDRRMO-only access, visual preview
               </div>
               <p className="mt-1">
-                UM Digos College capstone interface for Digos City CDRRMO decision support.
+                UM Digos College capstone interface for Digos City CDRRMO decision support. PNP
+                Field Officer and Venue Manager roles have been removed from this console; this
+                credential check is a client-side demo stand-in, not a real identity backend.
               </p>
             </div>
           </CardContent>
@@ -454,7 +477,6 @@ function CommandCenterShell({
   selectedVenue,
   setSelectedVenue,
   role,
-  setRole,
   theme,
   setTheme,
   now,
@@ -466,7 +488,6 @@ function CommandCenterShell({
   selectedVenue: VenueId;
   setSelectedVenue: (venue: VenueId) => void;
   role: Role;
-  setRole: (role: Role) => void;
   theme: "dark" | "light";
   setTheme: (theme: "dark" | "light") => void;
   now: Date | null;
@@ -511,14 +532,10 @@ function CommandCenterShell({
           </nav>
           <div className="border-t border-border p-2 xl:p-4">
             <div className="hidden rounded-lg border border-border bg-muted/30 p-3 xl:block">
-              <div className="text-xs font-medium text-muted-foreground">Default emphasis</div>
+              <div className="text-xs font-medium text-muted-foreground">Signed in as</div>
               <div className="mt-1 text-sm font-semibold">{role}</div>
               <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                {role === "CDRRMO Coordinator"
-                  ? "Macro venue-wide alerts and operational readiness."
-                  : role === "PNP Field Officer"
-                    ? "Map directives and evacuation routes for field response."
-                    : "Reporting, camera status, and venue compliance records."}
+                Macro venue-wide alerts and operational readiness.
               </p>
             </div>
             <Button variant="ghost" size="icon" className="mt-2 xl:hidden" onClick={onLogout}>
@@ -533,7 +550,6 @@ function CommandCenterShell({
             setSelectedVenue={setSelectedVenue}
             selectedVenueRecord={selectedVenueRecord}
             role={role}
-            setRole={setRole}
             theme={theme}
             setTheme={setTheme}
             now={now}
@@ -573,7 +589,6 @@ function TopBar({
   setSelectedVenue,
   selectedVenueRecord,
   role,
-  setRole,
   theme,
   setTheme,
   now,
@@ -584,7 +599,6 @@ function TopBar({
   setSelectedVenue: (venue: VenueId) => void;
   selectedVenueRecord: ReturnType<typeof getVenue>;
   role: Role;
-  setRole: (role: Role) => void;
   theme: "dark" | "light";
   setTheme: (theme: "dark" | "light") => void;
   now: Date | null;
@@ -655,13 +669,13 @@ function TopBar({
             </span>
             <span className="hidden text-xs text-muted-foreground sm:inline">{dateText}</span>
           </div>
-          <SelectBox value={role} onChange={(value) => setRole(value as Role)} className="w-48">
-            {roles.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </SelectBox>
+          <Badge
+            variant="outline"
+            className="h-9 gap-1.5 whitespace-nowrap border-primary/40 bg-primary/10 px-3 text-primary"
+          >
+            <UserRound className="h-3.5 w-3.5" />
+            {role}
+          </Badge>
           <Button variant="outline" size="icon" aria-label="Notifications" className="relative">
             <Bell className="h-4 w-4" />
             <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-risk-critical px-1 text-[10px] font-bold text-white">
